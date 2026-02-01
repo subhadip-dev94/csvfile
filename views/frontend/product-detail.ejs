@@ -1,0 +1,263 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title><%= product.name %> — Product</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f6f7fb; }
+    .main-card { border-radius: 12px; overflow: hidden; box-shadow: 0 12px 38px rgba(18,38,63,0.06); background:#fff; }
+    .main-image { width:100%; height:520px; object-fit:cover; display:block; border-bottom: 1px solid #f0f0f0; cursor: zoom-in; }
+    .thumb-row { gap:10px; margin-top:12px; overflow-x:auto; padding-bottom:6px; }
+    .thumb { width:72px; height:72px; object-fit:cover; border-radius:8px; border:2px solid transparent; cursor:pointer; flex:0 0 auto; }
+    .thumb.active { border-color:#0d6efd; box-shadow: 0 6px 18px rgba(13,110,253,0.12); transform: translateY(-2px); }
+    .muted { color:#6c757d; }
+    .price { font-weight:700; font-size:1.6rem; color:#0d6efd; }
+    .size-btn { min-width:48px; }
+    .specs { background:#fbfbfd; border-radius:8px; padding:12px; }
+    /* LIGHTBOX specifics */
+    .lightbox-img { max-width: 100%; max-height: 80vh; object-fit: contain; display: block; margin: 0 auto; }
+    .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 100%; pointer-events: none; }
+    .lb-btn { pointer-events: auto; background: rgba(0,0,0,0.45); border: none; color: #fff; width:44px; height:44px; border-radius: 50%; display:flex; align-items:center; justify-content:center; }
+    @media (max-width: 991px) { .main-image { height:360px; } }
+    @media (max-width: 575px) { .main-image { height:260px; } .thumb { width:56px; height:56px; } }
+  </style>
+</head>
+<body>
+<div class="container py-5">
+  <a href="/products" class="btn btn-outline-secondary btn-sm mb-3">← Back to products</a>
+
+  <div class="row gx-4">
+    <div class="col-lg-7">
+      <div class="main-card">
+        <% const imgs = (product.images && product.images.length) ? product.images.map(i => (i.url || i)) : ['/images/placeholder.png']; %>
+        <img id="mainImage" src="<%= imgs[0] %>" alt="<%= product.name %>" class="main-image" data-index="0" />
+
+        <!-- thumbnails below the main image -->
+        <div class="p-3">
+          <div class="d-flex thumb-row flex-row">
+            <% imgs.forEach(function(url, idx){ %>
+              <img src="<%= url %>" class="thumb <%= idx===0 ? 'active' : '' %>" data-src="<%= url %>" data-index="<%= idx %>" alt="thumb <%= idx %>">
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <% if (imgs.length > 3) { %>
+        <div class="mt-3">
+          <div id="detailCarousel" class="carousel slide" data-bs-ride="carousel">
+            <div class="carousel-inner">
+              <% imgs.forEach(function(url,i){ %>
+                <div class="carousel-item <%= i===0 ? 'active':'' %>">
+                  <img src="<%= url %>" class="d-block w-100" style="height:240px; object-fit:cover;">
+                </div>
+              <% }) %>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#detailCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#detailCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="bg-white p-4 rounded shadow-sm">
+        <h2 class="mb-1"><%= product.name %></h2>
+        <div class="d-flex align-items-center mb-3">
+          <div class="price me-3">₹<%= product.price %></div>
+          <% if (product.stock > 0) { %>
+            <span class="badge bg-success">In stock</span>
+          <% } else { %>
+            <span class="badge bg-secondary">Out of stock</span>
+          <% } %>
+        </div>
+
+        <p class="muted mb-3"><strong>Category:</strong> <%= product.category || 'Uncategorised' %></p>
+
+        <div class="mb-3">
+          <label class="form-label small mb-2">Choose size</label>
+          <div class="d-flex gap-2 flex-wrap">
+            <% ['S','M','L','XL'].forEach(function(s){ const available = (product.size||[]).includes(s); %>
+              <button type="button" class="btn btn-outline-secondary btn-sm size-btn <%= !available ? 'disabled' : '' %>" data-size="<%= s %>"><%= s %></button>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small mb-1">Quantity</label>
+          <div class="d-flex gap-2">
+            <input type="number" id="qty" class="form-control form-control-sm" value="1" min="1" max="<%= product.stock || 1 %>" style="width:100px">
+            <div class="flex-grow-1 text-end">
+              <button id="addCart" class="btn btn-primary">Add to cart</button>
+              <button id="buyNow" class="btn btn-outline-primary ms-2">Buy now</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="specs">
+            <p class="mb-1"><strong>Description</strong></p>
+            <p class="muted small mb-0"><%= product.description || 'No description provided.' %></p>
+          </div>
+        </div>
+
+        <!--<div class="small muted">
+          <div><strong>Product ID:</strong> <%= product._id %></div>
+          <div class="mt-1"><strong>Added:</strong> <%= new Date(product.createdAt).toLocaleDateString() %></div>
+        </div>-->
+      </div>
+
+      <% if (typeof related !== 'undefined' && related && related.length) { %>
+        <div class="mt-4">
+          <h6 class="mb-3">Related products</h6>
+          <div class="row g-3">
+            <% related.slice(0,4).forEach(function(r){ const rimg = (r.images && r.images[0]) ? (r.images[0].url || r.images[0]) : '/images/placeholder.png'; %>
+              <div class="col-3">
+                <a href="/products/<%= r._id %>" class="text-decoration-none text-dark">
+                  <img src="<%= rimg %>" alt="<%= r.name %>" style="width:100%; height:72px; object-fit:cover; border-radius:8px;">
+                  <div class="small mt-1"><%= r.name.length>20 ? (r.name.slice(0,17)+'...') : r.name %></div>
+                </a>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX MODAL -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen-sm-down modal-xl modal-dialog-centered">
+    <div class="modal-content bg-transparent border-0">
+      <div class="modal-body position-relative p-0">
+        <div class="d-flex align-items-center justify-content-center" style="min-height:60vh;">
+          <img id="lbImage" src="" class="lightbox-img" alt="lightbox">
+        </div>
+        <div class="lb-nav">
+          <div class="container">
+            <div class="row">
+              <div class="col-2 d-flex align-items-center">
+                <button id="lbPrev" class="lb-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+              </div>
+              <div class="col-8"></div>
+              <div class="col-2 d-flex align-items-center justify-content-end">
+                <button id="lbNext" class="lb-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 14.354a.5.5 0 0 1 0-.708L10.293 8 4.646 2.354a.5.5 0 1 1 .708-.708l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708 0z"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Robust lightbox: build image list from thumbnails present in DOM
+  (function(){
+    // collect image URLs from the thumbnails (or fallback to mainImage src)
+    const thumbEls = Array.from(document.querySelectorAll('.thumb'));
+    let imgs = [];
+    if (thumbEls.length) {
+      imgs = thumbEls.map(t => t.dataset.src || t.src);
+    } else {
+      const main = document.getElementById('mainImage');
+      if (main) imgs = [main.src];
+    }
+
+    let currentIndex = 0;
+    const mainImage = document.getElementById('mainImage');
+    const thumbs = document.querySelectorAll('.thumb');
+    const lbImage = document.getElementById('lbImage');
+    const lbModalEl = document.getElementById('lightboxModal');
+    const lightboxModal = lbModalEl ? new bootstrap.Modal(lbModalEl, { keyboard: false }) : null;
+
+    // helper: set main image and mark thumbnail active
+    function setMain(idx) {
+      if (!imgs || !imgs.length) return;
+      currentIndex = ((idx % imgs.length) + imgs.length) % imgs.length;
+      if (mainImage) {
+        mainImage.src = imgs[currentIndex];
+        mainImage.dataset.index = currentIndex;
+      }
+      thumbs.forEach(t => t.classList.remove('active'));
+      const t = document.querySelector('.thumb[data-index="'+currentIndex+'"]');
+      if (t) t.classList.add('active');
+    }
+
+    // init thumbnails and click handlers
+    thumbs.forEach(t => {
+      t.addEventListener('click', function(){
+        const idx = parseInt(t.dataset.index, 10) || 0;
+        setMain(idx);
+      });
+      // open lightbox on thumbnail click + ctrl/alt or double-click - handle main image click separately
+      t.addEventListener('dblclick', openLightbox);
+    });
+
+    // clicking main image opens lightbox
+    if (mainImage) mainImage.addEventListener('click', openLightbox);
+
+    // open lightbox
+    function openLightbox() {
+      if (!lightboxModal) return;
+      lbImage.src = imgs[currentIndex] || (mainImage && mainImage.src) || '';
+      lightboxModal.show();
+    }
+
+    // prev / next handlers
+    const prevBtn = document.getElementById('lbPrev');
+    const nextBtn = document.getElementById('lbNext');
+    if (prevBtn) prevBtn.addEventListener('click', () => {
+      currentIndex = (currentIndex - 1 + imgs.length) % imgs.length;
+      lbImage.src = imgs[currentIndex];
+      setMain(currentIndex);
+    });
+    if (nextBtn) nextBtn.addEventListener('click', () => {
+      currentIndex = (currentIndex + 1) % imgs.length;
+      lbImage.src = imgs[currentIndex];
+      setMain(currentIndex);
+    });
+
+    // keyboard navigation when lightbox is open
+    document.addEventListener('keydown', function(e){
+      if (!lbModalEl) return;
+      const modalOpen = lbModalEl.classList.contains('show');
+      if (!modalOpen) return;
+      if (e.key === 'ArrowLeft') prevBtn && prevBtn.click();
+      if (e.key === 'ArrowRight') nextBtn && nextBtn.click();
+      if (e.key === 'Escape') bootstrap.Modal.getInstance(lbModalEl).hide();
+    });
+
+    // sync active thumbnail with current index when modal changes
+    // when modal closes, keep main image in sync
+    if (lbModalEl) {
+      lbModalEl.addEventListener('hidden.bs.modal', () => setMain(currentIndex));
+    }
+
+    // simple touch swipe support for modal
+    (function(){
+      let startX = 0, endX = 0, threshold = 40;
+      const modalBody = document.querySelector('#lightboxModal .modal-body');
+      if (!modalBody) return;
+      modalBody.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
+      modalBody.addEventListener('touchmove', e => { endX = e.touches[0].clientX; });
+      modalBody.addEventListener('touchend', () => {
+        const d = endX - startX;
+        if (d > threshold) prevBtn && prevBtn.click();
+        else if (d < -threshold) nextBtn && nextBtn.click();
+      });
+    })();
+
+    // PRESET: ensure initial state
+    setMain(0);
+  })();
+</script>
+</body>
+</html>

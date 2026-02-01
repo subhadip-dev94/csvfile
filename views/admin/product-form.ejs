@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title><%= product ? 'Edit' : 'Add' %> Product</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+  <h1 class="mb-4"><%= product ? 'Edit' : 'Add' %> Product</h1>
+
+  <form method="post"
+        enctype="multipart/form-data"
+        action="<%= product ? ('/admin/products/' + product._id) : '/admin/products' %>">
+
+    <div class="mb-3">
+      <label class="form-label">Name</label>
+      <input name="name" class="form-control" value="<%= product ? product.name : '' %>" required />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Description</label>
+      <textarea name="description" class="form-control" rows="3"><%= product ? product.description : '' %></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Category</label>
+      <input name="category" class="form-control" value="<%= product ? product.category : '' %>" />
+    </div>
+
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Price</label>
+        <input type="number" min="0" step="0.01" name="price" class="form-control"
+               value="<%= product ? product.price : '' %>" required />
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Stock</label>
+        <input type="number" min="0" step="1" name="stock" class="form-control"
+               value="<%= product ? product.stock : '' %>" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label d-block">Sizes</label>
+        <% const sizeOptions = ['XS','S','M','L','XL']; %>
+        <% const selectedSizes = (product && product.size) ? product.size : []; %>
+        <% sizeOptions.forEach(function(s){ %>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input"
+                   type="checkbox"
+                   name="size"
+                   value="<%= s %>"
+                   id="size_<%= s %>"
+                   <%= selectedSizes.includes(s) ? 'checked' : '' %> />
+            <label class="form-check-label" for="size_<%= s %>"><%= s %></label>
+          </div>
+        <% }) %>
+      </div>
+
+      <div class="col-md-6 mb-3">
+        <label class="form-label d-block">Colors</label>
+        <% const colorOptions = ['red','blue','green','black','white','yellow']; %>
+        <% const selectedColors = (product && product.colors) ? product.colors : []; %>
+        <% colorOptions.forEach(function(c){ %>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input"
+                   type="checkbox"
+                   name="colors"
+                   value="<%= c %>"
+                   id="color_<%= c %>"
+                   <%= selectedColors.includes(c) ? 'checked' : '' %> />
+            <label class="form-check-label text-capitalize" for="color_<%= c %>"><%= c %></label>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Images (you can upload multiple)</label>
+      <input type="file" name="images" multiple class="form-control" accept="image/*" />
+      <% if (product && product.images && product.images.length) { %>
+        <div class="mt-2 d-flex flex-wrap gap-2">
+          <% product.images.forEach(function(img, idx){ 
+               const key = (img && img.public_id) ? img.public_id : (img && img.url ? img.url : '');
+          %>
+            <div class="d-inline-flex flex-column align-items-center me-2 mb-2">
+              <img src="<%= img.url || img %>"
+                   style="width:100px;height:70px;object-fit:cover;border-radius:4px;border:1px solid #ddd" />
+              <% if (key) { %>
+                <div class="form-check mt-1">
+                  <input class="form-check-input"
+                         type="checkbox"
+                         name="deleteImages"
+                         id="del_<%= idx %>"
+                         value="<%= key %>">
+                  <label class="form-check-label small text-danger" for="del_<%= idx %>">
+                    Remove
+                  </label>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+
+    <button class="btn btn-primary"><%= product ? 'Update' : 'Create' %></button>
+    <a href="/admin/products" class="btn btn-secondary ms-2">Cancel</a>
+  </form>
+</div>
+</body>
+</html>

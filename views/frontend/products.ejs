@@ -1,0 +1,286 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Shop — Products</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --card-radius: 12px;
+      --muted: #6c757d;
+    }
+    body { background: #f6f7fb; }
+    .sidebar { position: sticky; top: 20px; }
+    .product-card {
+      border: 0;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.08);
+      background:#fff;
+      height: 100%;
+      display:flex;
+      flex-direction:column;
+    }
+    .product-thumb {
+      height: 200px;
+      width: 100%;
+      object-fit: cover;
+      background: #e9ecef;
+    }
+    .product-body { padding: 14px 16px 12px; flex:1; display:flex; flex-direction:column; }
+    .product-title { font-size: 0.98rem; font-weight: 600; margin-bottom:4px; }
+    .product-meta { font-size: 0.8rem; color: var(--muted); }
+    .price { font-weight: 700; font-size: 1rem; }
+    .badge-size { border-radius: 999px; padding:2px 8px; font-size:0.7rem; }
+    .filter-chip {
+      font-size: 0.75rem;
+      border-radius: 999px;
+      padding: 2px 8px;
+      background:#e9ecef;
+    }
+  </style>
+</head>
+<body>
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Products</h1>
+    <a href="/admin/products" class="btn btn-sm btn-outline-secondary">Admin</a>
+  </div>
+
+  <div class="row g-3">
+    <!-- FILTER SIDEBAR -->
+    <aside class="col-lg-3 col-md-4">
+      <div class="sidebar bg-white p-3 rounded shadow-sm">
+        <form method="get" action="/products" id="filterForm">
+          <!-- Search -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Search</label>
+            <input type="search"
+                   name="search"
+                   class="form-control form-control-sm"
+                   placeholder="Name or description"
+                   value="<%= filters.search || filters.q || '' %>">
+          </div>
+
+          <!-- Category -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Category</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="">All categories</option>
+              <% const cats = Array.from(new Set((products || []).map(p => p.category).filter(Boolean))); %>
+              <% cats.forEach(function(c){ %>
+                <option value="<%= c %>" <%= (filters.category === c) ? 'selected' : '' %>><%= c %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <!-- Sizes (checkbox) -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Sizes</label>
+            <% const sizeOptions = ['XS','S','M','L','XL']; %>
+            <% const selectedSizesRaw = (filters.sizes || filters.size || []); %>
+            <% const selectedSizes = Array.isArray(selectedSizesRaw)
+                  ? selectedSizesRaw
+                  : (selectedSizesRaw ? String(selectedSizesRaw).split(',') : []); %>
+            <% sizeOptions.forEach(function(s){ %>
+              <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="sizes"
+                       value="<%= s %>"
+                       id="size_<%= s %>"
+                       <%= selectedSizes.includes(s) ? 'checked' : '' %> />
+                <label class="form-check-label small" for="size_<%= s %>"><%= s %></label>
+              </div>
+            <% }) %>
+          </div>
+
+          <!-- Colors (checkbox) -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Colors</label>
+            <% const colorOptions = ['red','blue','green','black','white','yellow']; %>
+            <% const selectedColorsRaw = (filters.colors || filters.color || []); %>
+            <% const selectedColors = Array.isArray(selectedColorsRaw)
+                  ? selectedColorsRaw
+                  : (selectedColorsRaw ? String(selectedColorsRaw).split(',') : []); %>
+            <% colorOptions.forEach(function(c){ %>
+              <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="colors"
+                       value="<%= c %>"
+                       id="color_<%= c %>"
+                       <%= selectedColors.includes(c) ? 'checked' : '' %> />
+                <label class="form-check-label small text-capitalize" for="color_<%= c %>"><%= c %></label>
+              </div>
+            <% }) %>
+          </div>
+
+          <!-- Price range (numeric inputs; backend uses minPrice/maxPrice) -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Price range</label>
+            <div class="d-flex gap-2">
+              <input type="number"
+                     name="minPrice"
+                     class="form-control form-control-sm"
+                     placeholder="Min"
+                     value="<%= filters.minPrice || '' %>">
+              <input type="number"
+                     name="maxPrice"
+                     class="form-control form-control-sm"
+                     placeholder="Max"
+                     value="<%= filters.maxPrice || '' %>">
+            </div>
+          </div>
+
+          <!-- In stock only -->
+          <div class="mb-3 form-check">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="inStockOnly"
+                   name="inStock"
+                   value="true"
+                   <%= (filters.inStock === 'true' || filters.inStock === '1') ? 'checked' : '' %>>
+            <label class="form-check-label small" for="inStockOnly">In stock only</label>
+          </div>
+
+          <!-- Sort -->
+          <div class="mb-3">
+            <label class="form-label small mb-1">Sort by</label>
+            <select name="sort" class="form-select form-select-sm">
+              <option value="">Newest first</option>
+              <option value="price:asc" <%= filters.sort === 'price:asc' ? 'selected' : '' %>>Price: Low to High</option>
+              <option value="price:desc" <%= filters.sort === 'price:desc' ? 'selected' : '' %>>Price: High to Low</option>
+              <option value="name:asc" <%= filters.sort === 'name:asc' ? 'selected' : '' %>>Name: A → Z</option>
+              <option value="createdAt:desc" <%= filters.sort === 'createdAt:desc' ? 'selected' : '' %>>Newest</option>
+            </select>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-sm">Apply</button>
+            <a href="/products" class="btn btn-outline-secondary btn-sm">Reset</a>
+          </div>
+        </form>
+
+        <!-- Active filter chips -->
+        <div class="mt-3 text-muted small">
+          <% const chips = []; %>
+          <% if (filters.search || filters.q) { chips.push('Search: ' + (filters.search || filters.q)); } %>
+          <% if (filters.category) { chips.push('Category: ' + filters.category); } %>
+          <% if (selectedSizes && selectedSizes.length) { chips.push('Sizes: ' + selectedSizes.join(', ')); } %>
+          <% if (selectedColors && selectedColors.length) { chips.push('Colors: ' + selectedColors.join(', ')); } %>
+          <% if (filters.minPrice || filters.maxPrice) {
+               chips.push('Price: ' + (filters.minPrice || '0') + ' – ' + (filters.maxPrice || '∞'));
+             } %>
+          <% if (filters.inStock === 'true' || filters.inStock === '1') { chips.push('In stock only'); } %>
+
+          <% if (chips.length) { %>
+            <div class="mb-1">Active filters:</div>
+            <div class="d-flex flex-wrap gap-1">
+              <% chips.forEach(function(c){ %>
+                <span class="filter-chip"><%= c %></span>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <span>No filters applied</span>
+          <% } %>
+        </div>
+      </div>
+    </aside>
+
+    <!-- PRODUCTS GRID -->
+    <main class="col-lg-9 col-md-8">
+      <% if (!products || !products.length) { %>
+        <div class="alert alert-info">No products match your filters.</div>
+      <% } else { %>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="small text-muted">
+            Showing <strong><%= products.length %></strong>
+            <% if (pagination && pagination.totalCount) { %>
+              of <strong><%= pagination.totalCount %></strong> products
+            <% } %>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <% products.forEach(function(p){ %>
+            <div class="col-xl-4 col-md-6">
+              <div class="product-card">
+                <% const firstImg = (p.images && p.images.length) ? (p.images[0].url || p.images[0]) : null; %>
+                <% if (firstImg) { %>
+                  <img src="<%= firstImg %>" alt="<%= p.name %>" class="product-thumb" />
+                <% } else { %>
+                  <div class="product-thumb d-flex align-items-center justify-content-center text-muted small">
+                    No image
+                  </div>
+                <% } %>
+                <div class="product-body">
+                  <div class="product-title text-truncate"><%= p.name %></div>
+                  <div class="product-meta mb-2">
+                    <% if (p.category) { %><span><%= p.category %></span><% } %>
+                    <% if (p.size && p.size.length) { %>
+                      <span class="ms-1">
+                        · Sizes:
+                        <%= p.size.join(', ') %>
+                      </span>
+                    <% } %>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center mt-auto">
+                    <div>
+                      <div class="price">₹<%= p.price %></div>
+                      <% if (p.inStock) { %>
+                        <span class="badge bg-success badge-size mt-1">In stock</span>
+                      <% } else { %>
+                        <span class="badge bg-secondary badge-size mt-1">Out of stock</span>
+                      <% } %>
+                    </div>
+                    <a href="/products/<%= p._id %>" class="btn btn-sm btn-outline-primary">View</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+
+        <!-- Pagination -->
+        <% if (pagination && pagination.totalPages && pagination.totalPages > 1) { %>
+          <%
+            const page = pagination.page || 1;
+            const totalPages = pagination.totalPages || 1;
+            const filtersObj = filters || {};
+            const qsWithoutPage = Object.keys(filtersObj)
+              .filter(k => k !== 'page' && filtersObj[k] !== undefined && filtersObj[k] !== '')
+              .map(k => {
+                const v = filtersObj[k];
+                if (Array.isArray(v)) {
+                  return v.map(val => encodeURIComponent(k) + '=' + encodeURIComponent(val)).join('&');
+                }
+                return encodeURIComponent(k) + '=' + encodeURIComponent(v);
+              })
+              .filter(Boolean)
+              .join('&');
+            const baseQS = qsWithoutPage ? (qsWithoutPage + '&') : '';
+          %>
+          <nav class="mt-3">
+            <ul class="pagination pagination-sm">
+              <li class="page-item <%= page <= 1 ? 'disabled' : '' %>">
+                <a class="page-link" href="?<%= baseQS %>page=<%= page - 1 %>">Prev</a>
+              </li>
+              <% for (let p = 1; p <= totalPages; p++) { %>
+                <li class="page-item <%= p === page ? 'active' : '' %>">
+                  <a class="page-link" href="?<%= baseQS %>page=<%= p %>"><%= p %></a>
+                </li>
+              <% } %>
+              <li class="page-item <%= page >= totalPages ? 'disabled' : '' %>">
+                <a class="page-link" href="?<%= baseQS %>page=<%= page + 1 %>">Next</a>
+              </li>
+            </ul>
+          </nav>
+        <% } %>
+      <% } %>
+    </main>
+  </div>
+</div>
+</body>
+</html>
